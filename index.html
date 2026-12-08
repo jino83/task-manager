@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>나의 업무 관리</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>" />
+<style>
+  /* ===== 기본 설정 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  body {
+    font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+  }
+  .container { max-width: 640px; margin: 0 auto; }
+
+  /* ===== 헤더 ===== */
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { font-size: 26px; }
+  header p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+
+  /* ===== 카드 공통 ===== */
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    margin-bottom: 16px;
+  }
+
+  /* ===== 통계 ===== */
+  .stats-card { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .stat { text-align: center; min-width: 52px; }
+  .stat-num { display: block; font-size: 22px; font-weight: 800; }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .progress-wrap { flex: 1; min-width: 140px; display: flex; align-items: center; gap: 10px; }
+  .progress-bar { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #4f46e5, #22c55e);
+    border-radius: 999px; transition: width .3s ease;
+  }
+  .progress-text { font-size: 13px; font-weight: 700; color: var(--muted); min-width: 38px; text-align: right; }
+
+  /* ===== 추가 폼 ===== */
+  .add-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-form input, .add-form select {
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 14px; font-family: inherit; color: var(--text); background: #fff;
+  }
+  .add-form input[type="text"] { flex: 1; min-width: 200px; }
+  .add-form input:focus, .add-form select:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
+  .btn-add {
+    background: var(--primary); color: #fff; border: none;
+    padding: 10px 22px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14px;
+  }
+  .btn-add:hover { background: var(--primary-dark); }
+
+  /* ===== 필터 ===== */
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 14px; font-family: inherit;
+  }
+  .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .filter-btn span { opacity: .75; font-size: 12px; margin-left: 3px; }
+
+  /* ===== 업무 목록 ===== */
+  .task-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .task-item {
+    background: var(--card); border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+    animation: fadeIn .18s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .task-main { flex: 1; min-width: 0; }
+  .task-title { font-weight: 600; font-size: 15px; word-break: break-word; }
+  .task-item.done .task-title { text-decoration: line-through; color: #94a3b8; }
+  .task-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: var(--muted); }
+  .badge.deadline.overdue { background: #fee2e2; color: #dc2626; font-weight: 700; }
+  .prio-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  .status-btn {
+    border: none; cursor: pointer; padding: 6px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; font-family: inherit; min-width: 64px; text-align: center;
+  }
+  .status-btn.todo  { background: #f1f5f9; color: #64748b; }
+  .status-btn.doing { background: #dbeafe; color: #2563eb; }
+  .status-btn.done  { background: #dcfce7; color: #16a34a; }
+
+  .delete-btn {
+    border: none; background: none; cursor: pointer; font-size: 15px;
+    color: #cbd5e1; padding: 4px 8px; border-radius: 8px;
+  }
+  .delete-btn:hover { background: #fee2e2; color: #ef4444; }
+
+  /* ===== 빈 상태 / 푸터 ===== */
+  .empty {
+    text-align: center; color: var(--muted); padding: 48px 16px;
+    background: #fff; border-radius: 16px; border: 2px dashed var(--border);
+    white-space: pre-line; line-height: 1.7;
+  }
+  footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>📋 나의 업무 관리</h1>
+    <p>할 일을 추가하고, 상태를 클릭해 관리하세요</p>
+  </header>
+
+  <!-- 통계 카드 -->
+  <section class="card stats-card">
+    <div class="stat"><span class="stat-num" id="statTotal">0</span><span class="stat-label">전체</span></div>
+    <div class="stat"><span class="stat-num" id="statDoing">0</span><span class="stat-label">진행 중</span></div>
+    <div class="stat"><span class="stat-num" id="statDone">0</span><span class="stat-label">완료</span></div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0%</span>
+    </div>
+  </section>
+
+  <!-- 업무 추가 폼 -->
+  <section class="card">
+    <form id="addForm" class="add-form">
+      <input type="text" id="taskInput" placeholder="새 업무 입력 (예: 주간 보고서 작성)" maxlength="100" />
+      <input type="date" id="deadlineInput" title="마감일 (선택)" />
+      <select id="priorityInput" title="우선순위 (선택)">
+        <option value="mid">우선순위: 보통</option>
+        <option value="high">우선순위: 높음</option>
+        <option value="low">우선순위: 낮음</option>
+      </select>
+      <button type="submit" class="btn-add">＋ 추가</button>
+    </form>
+  </section>
+
+  <!-- 상태 필터 -->
+  <nav class="filters">
+    <button class="filter-btn active" data-filter="all">전체 <span id="cntAll">0</span></button>
+    <button class="filter-btn" data-filter="todo">진행 전 <span id="cntTodo">0</span></button>
+    <button class="filter-btn" data-filter="doing">진행 중 <span id="cntDoing">0</span></button>
+    <button class="filter-btn" data-filter="done">완료 <span id="cntDone">0</span></button>
+  </nav>
+
+  <!-- 업무 목록 -->
+  <ul class="task-list" id="taskList"></ul>
+  <div class="empty" id="emptyMsg" hidden></div>
+
+  <footer>💾 데이터는 이 브라우저에만 저장됩니다 (다른 PC·브라우저에서는 보이지 않아요)</footer>
+</div>
+
+<script>
+'use strict';
+
+/* ===== 1. 상수 및 상태 ===== */
+const STORAGE_KEY = 'my-task-manager:tasks';
+const STATUS_LABEL  = { todo: '진행 전', doing: '진행 중', done: '완료' };
+const STATUS_ORDER  = { todo: 0, doing: 1, done: 2 };
+const PRIORITY_LABEL = { high: '높음', mid: '보통', low: '낮음' };
+const PRIORITY_COLOR = { high: '#ef4444', mid: '#f59e0b', low: '#22c55e' };
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+let tasks = loadTasks();    // 전체 업무 배열
+let currentFilter = 'all';  // 현재 선택된 필터
+
+/* ===== 2. DOM 요소 ===== */
+const $ = (id) => document.getElementById(id);
+const form = $('addForm');
+const input = $('taskInput');
+const deadlineInput = $('deadlineInput');
+const priorityInput = $('priorityInput');
+const listEl = $('taskList');
+const emptyEl = $('emptyMsg');
+
+/* ===== 3. 저장 / 불러오기 (localStorage) ===== */
+function loadTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return []; // 저장 데이터가 손상된 경우 빈 목록으로 시작
+  }
+}
+function saveTasks() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+
+/* ===== 4. 유틸리티 ===== */
+// 화면에 텍스트를 안전하게 표시 (악성 코드 삽입 방지)
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+// 오늘 날짜를 'YYYY-MM-DD' 문자열로 (한국 시간 기준)
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+// '2026-12-10' → '12/10 (목)' 형태로 변환
+function formatDate(s) {
+  const parts = s.split('-').map(Number);
+  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  return parts[1] + '/' + parts[2] + ' (' + WEEKDAYS[date.getDay()] + ')';
+}
+// 마감일이 지났는데 아직 완료 못한 경우
+function isOverdue(task) {
+  return Boolean(task.deadline) && task.deadline < todayStr() && task.status !== 'done';
+}
+
+/* ===== 5. 기능: 추가 / 삭제 / 상태 변경 ===== */
+function addTask(e) {
+  e.preventDefault(); // 페이지 새로고침 방지
+  const title = input.value.trim();
+  if (!title) { input.focus(); return; }
+
+  tasks.unshift({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    title: title,
+    deadline: deadlineInput.value,   // 선택 안 하면 빈 문자열
+    priority: priorityInput.value,
+    status: 'todo',
+    createdAt: Date.now()
+  });
+  saveTasks();
+  form.reset();
+  input.focus();
+  render();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(function (t) { return t.id !== id; });
+  saveTasks();
+  render();
+}
+
+// 상태 버튼 클릭 시: 진행 전 → 진행 중 → 완료 → 진행 전
+function cycleStatus(id) {
+  const task = tasks.find(function (t) { return t.id === id; });
+  if (!task) return;
+  task.status = task.status === 'todo' ? 'doing'
+              : task.status === 'doing' ? 'done' : 'todo';
+  saveTasks();
+  render();
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+  render();
+}
+
+/* ===== 6. 화면 그리기 ===== */
+// 필터 적용 + 정렬(진행 전 → 진행 중 → 완료, 마감일 빠른 순)
+function getFiltered() {
+  const filtered = currentFilter === 'all'
+    ? tasks.slice()
+    : tasks.filter(function (t) { return t.status === currentFilter; });
+
+  filtered.sort(function (a, b) {
+    if (STATUS_ORDER[a.status] !== STATUS_ORDER[b.status]) {
+      return STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+    }
+    const da = a.deadline || '9999-12-31'; // 마감일 없으면 맨 뒤로
+    const db = b.deadline || '9999-12-31';
+    if (da !== db) return da < db ? -1 : 1;
+    return b.createdAt - a.createdAt; // 최근 추가 순
+  });
+  return filtered;
+}
+
+function renderStats() {
+  const total = tasks.length;
+  const done = tasks.filter(function (t) { return t.status === 'done'; }).length;
+  const doing = tasks.filter(function (t) { return t.status === 'doing'; }).length;
+  const todo = tasks.filter(function (t) { return t.status === 'todo'; }).length;
+
+  $('statTotal').textContent = total;
+  $('statDoing').textContent = doing;
+  $('statDone').textContent = done;
+  $('cntAll').textContent = total;
+  $('cntTodo').textContent = todo;
+  $('cntDoing').textContent = doing;
+  $('cntDone').textContent = done;
+
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  $('progressFill').style.width = pct + '%';
+  $('progressText').textContent = pct + '%';
+}
+
+function renderFilters() {
+  document.querySelectorAll('.filter-btn').forEach(function (btn) {
+    btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+  });
+}
+
+function renderList() {
+  const filtered = getFiltered();
+
+  listEl.innerHTML = filtered.map(function (task) {
+    const overdue = isOverdue(task);
+    const deadlineBadge = task.deadline
+      ? '<span class="badge deadline ' + (overdue ? 'overdue' : '') + '">' +
+        (overdue ? '⚠ ' : '📅 ') + escapeHtml(formatDate(task.deadline)) +
+        (overdue ? ' 지연' : '') + '</span>'
+      : '';
+
+    return '' +
+      '<li class="task-item ' + (task.status === 'done' ? 'done' : '') + '" data-id="' + task.id + '">' +
+        '<button class="status-btn ' + task.status + '" data-action="status" title="클릭하면 상태가 바뀝니다">' + STATUS_LABEL[task.status] + '</button>' +
+        '<div class="task-main">' +
+          '<div class="task-title">' + escapeHtml(task.title) + '</div>' +
+          '<div class="task-meta">' +
+            '<span class="badge"><span class="prio-dot" style="background:' + PRIORITY_COLOR[task.priority] + '"></span>' + PRIORITY_LABEL[task.priority] + '</span>' +
+            deadlineBadge +
+          '</div>' +
+        '</div>' +
+        '<button class="delete-btn" data-action="delete" title="삭제">✕</button>' +
+      '</li>';
+  }).join('');
+
+  // 빈 상태 메시지
+  const showEmpty = filtered.length === 0;
+  emptyEl.hidden = !showEmpty;
+  if (showEmpty) {
+    emptyEl.textContent = tasks.length === 0
+      ? '📝 아직 업무가 없어요.\n위에서 첫 번째 업무를 입력해보세요!'
+      : '해당 상태의 업무가 없어요.';
+  }
+}
+
+function render() {
+  renderStats();
+  renderFilters();
+  renderList();
+}
+
+/* ===== 7. 이벤트 연결 ===== */
+form.addEventListener('submit', addTask);
+
+// 목록 안의 버튼들(상태/삭제)을 한 번에 처리
+listEl.addEventListener('click', function (e) {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const id = btn.closest('.task-item').dataset.id;
+  if (btn.dataset.action === 'status') cycleStatus(id);
+  else if (btn.dataset.action === 'delete') deleteTask(id);
+});
+
+document.querySelectorAll('.filter-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () { setFilter(btn.dataset.filter); });
+});
+
+/* ===== 8. 시작 ===== */
+render();
+</script>
+</body>
+</html>
