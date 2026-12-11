@@ -24,12 +24,18 @@
     min-height: 100vh;
     padding: 32px 16px 48px;
   }
-  .container { max-width: 640px; margin: 0 auto; }
+  .container { max-width: 680px; margin: 0 auto; }
 
   /* ===== 헤더 ===== */
   header { text-align: center; margin-bottom: 24px; }
   header h1 { font-size: 26px; }
   header p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+  .header-actions { margin-top: 14px; display: flex; gap: 8px; justify-content: center; }
+  .btn-secondary {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-family: inherit;
+  }
+  .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
 
   /* ===== 카드 공통 ===== */
   .card {
@@ -39,13 +45,15 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
     margin-bottom: 16px;
   }
+  .card.editing { border: 2px solid var(--primary); }
 
   /* ===== 통계 ===== */
-  .stats-card { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-  .stat { text-align: center; min-width: 52px; }
+  .stats-card { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .stat { text-align: center; min-width: 48px; }
   .stat-num { display: block; font-size: 22px; font-weight: 800; }
   .stat-label { font-size: 12px; color: var(--muted); }
-  .progress-wrap { flex: 1; min-width: 140px; display: flex; align-items: center; gap: 10px; }
+  .stat-num.overdue { color: #dc2626; }
+  .progress-wrap { flex: 1; min-width: 130px; display: flex; align-items: center; gap: 10px; }
   .progress-bar { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .progress-fill {
     height: 100%; width: 0%;
@@ -54,19 +62,28 @@
   }
   .progress-text { font-size: 13px; font-weight: 700; color: var(--muted); min-width: 38px; text-align: right; }
 
-  /* ===== 추가 폼 ===== */
-  .add-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* ===== 추가/수정 폼 ===== */
+  .add-form { display: flex; flex-direction: column; gap: 10px; }
+  .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .add-form input, .add-form select {
     padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
     font-size: 14px; font-family: inherit; color: var(--text); background: #fff;
   }
-  .add-form input[type="text"] { flex: 1; min-width: 200px; }
   .add-form input:focus, .add-form select:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
+  #taskInput { flex: 1; min-width: 220px; }
+  #assigneeInput { width: 140px; }
+  #memoInput { flex: 1; min-width: 160px; }
   .btn-add {
     background: var(--primary); color: #fff; border: none;
     padding: 10px 22px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14px;
+    white-space: nowrap;
   }
   .btn-add:hover { background: var(--primary-dark); }
+  .btn-cancel {
+    background: #e2e8f0; color: var(--muted); border: none;
+    padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14px;
+  }
+  .btn-cancel:hover { background: #cbd5e1; }
 
   /* ===== 필터 ===== */
   .filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -81,7 +98,7 @@
   .task-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .task-item {
     background: var(--card); border-radius: 12px; padding: 14px 16px;
-    display: flex; align-items: center; gap: 12px;
+    display: flex; align-items: center; gap: 10px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
     animation: fadeIn .18s ease;
   }
@@ -90,8 +107,10 @@
   .task-title { font-weight: 600; font-size: 15px; word-break: break-word; }
   .task-item.done .task-title { text-decoration: line-through; color: #94a3b8; }
   .task-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .task-memo { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-word; }
   .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: var(--muted); }
   .badge.deadline.overdue { background: #fee2e2; color: #dc2626; font-weight: 700; }
+  .badge.done-date { background: #dcfce7; color: #16a34a; font-weight: 700; }
   .prio-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 
   .status-btn {
@@ -102,11 +121,33 @@
   .status-btn.doing { background: #dbeafe; color: #2563eb; }
   .status-btn.done  { background: #dcfce7; color: #16a34a; }
 
+  .edit-btn {
+    border: none; background: none; cursor: pointer; font-size: 14px;
+    color: #cbd5e1; padding: 4px 6px; border-radius: 8px;
+  }
+  .edit-btn:hover { background: #e0e7ff; color: var(--primary); }
   .delete-btn {
     border: none; background: none; cursor: pointer; font-size: 15px;
     color: #cbd5e1; padding: 4px 8px; border-radius: 8px;
   }
   .delete-btn:hover { background: #fee2e2; color: #ef4444; }
+
+  /* ===== 완료 이력 (접기/펼치기) ===== */
+  .history-section { margin-top: 24px; }
+  .history-toggle {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; cursor: pointer; font-size: 14px; font-weight: 700;
+    color: var(--text); font-family: inherit;
+  }
+  .history-toggle:hover { border-color: var(--primary); }
+  .history-arrow { color: var(--muted); font-size: 12px; width: 14px; }
+  .history-count {
+    margin-left: auto; background: #f1f5f9; color: var(--muted);
+    border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700;
+  }
+  .history-list { margin-top: 10px; }
+  .history-list[hidden] { display: none; } /* display:flex가 hidden 속성을 덮어쓰는 문제 방지 */
 
   /* ===== 빈 상태 / 푸터 ===== */
   .empty {
@@ -114,7 +155,7 @@
     background: #fff; border-radius: 16px; border: 2px dashed var(--border);
     white-space: pre-line; line-height: 1.7;
   }
-  footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 24px; }
+  footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 24px; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -123,12 +164,18 @@
   <header>
     <h1>📋 나의 업무 관리</h1>
     <p>할 일을 추가하고, 상태를 클릭해 관리하세요</p>
+    <div class="header-actions">
+      <button type="button" id="backupBtn" class="btn-secondary" title="모든 업무를 JSON 파일로 저장">💾 데이터 백업</button>
+      <button type="button" id="restoreBtn" class="btn-secondary" title="백업한 JSON 파일에서 복원">📂 데이터 복원</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden />
+    </div>
   </header>
 
   <!-- 통계 카드 -->
   <section class="card stats-card">
     <div class="stat"><span class="stat-num" id="statTotal">0</span><span class="stat-label">전체</span></div>
     <div class="stat"><span class="stat-num" id="statDoing">0</span><span class="stat-label">진행 중</span></div>
+    <div class="stat"><span class="stat-num overdue" id="statOverdue">0</span><span class="stat-label">지연</span></div>
     <div class="stat"><span class="stat-num" id="statDone">0</span><span class="stat-label">완료</span></div>
     <div class="progress-wrap">
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -136,33 +183,49 @@
     </div>
   </section>
 
-  <!-- 업무 추가 폼 -->
-  <section class="card">
+  <!-- 업무 추가/수정 폼 -->
+  <section class="card" id="formCard">
     <form id="addForm" class="add-form">
-      <input type="text" id="taskInput" placeholder="새 업무 입력 (예: 주간 보고서 작성)" maxlength="100" />
-      <input type="date" id="deadlineInput" title="마감일 (선택)" />
-      <select id="priorityInput" title="우선순위 (선택)">
-        <option value="mid">우선순위: 보통</option>
-        <option value="high">우선순위: 높음</option>
-        <option value="low">우선순위: 낮음</option>
-      </select>
-      <button type="submit" class="btn-add">＋ 추가</button>
+      <div class="form-row">
+        <input type="text" id="taskInput" placeholder="새 업무 입력 (예: 주간 보고서 작성)" maxlength="100" required />
+        <button type="submit" class="btn-add" id="submitBtn">＋ 추가</button>
+        <button type="button" class="btn-cancel" id="cancelEditBtn" hidden>취소</button>
+      </div>
+      <div class="form-row">
+        <input type="text" id="assigneeInput" placeholder="담당자 (선택)" maxlength="30" />
+        <input type="date" id="deadlineInput" title="마감일 (선택)" />
+        <select id="priorityInput" title="우선순위 (선택)">
+          <option value="mid">우선순위: 보통</option>
+          <option value="high">우선순위: 높음</option>
+          <option value="low">우선순위: 낮음</option>
+        </select>
+        <input type="text" id="memoInput" placeholder="메모 (선택)" maxlength="200" />
+      </div>
     </form>
   </section>
 
-  <!-- 상태 필터 -->
+  <!-- 상태 필터 (진행 업무 대상) -->
   <nav class="filters">
     <button class="filter-btn active" data-filter="all">전체 <span id="cntAll">0</span></button>
     <button class="filter-btn" data-filter="todo">진행 전 <span id="cntTodo">0</span></button>
     <button class="filter-btn" data-filter="doing">진행 중 <span id="cntDoing">0</span></button>
-    <button class="filter-btn" data-filter="done">완료 <span id="cntDone">0</span></button>
   </nav>
 
-  <!-- 업무 목록 -->
+  <!-- 진행 업무 목록 -->
   <ul class="task-list" id="taskList"></ul>
   <div class="empty" id="emptyMsg" hidden></div>
 
-  <footer>💾 데이터는 이 브라우저에만 저장됩니다 (다른 PC·브라우저에서는 보이지 않아요)</footer>
+  <!-- 완료 이력 (접기/펼치기) -->
+  <section class="history-section" id="historySection" hidden>
+    <button type="button" class="history-toggle" id="historyToggle">
+      <span class="history-arrow" id="historyArrow">▶</span>
+      <span>📁 완료 이력</span>
+      <span class="history-count" id="historyCount">0건</span>
+    </button>
+    <ul class="task-list history-list" id="historyList" hidden></ul>
+  </section>
+
+  <footer>💾 데이터는 이 브라우저에만 저장됩니다 (다른 PC·브라우저에서는 보이지 않아요)<br />상단의 백업 버튼으로 JSON 파일을 보관하면 다른 브라우저로 옮길 수 있습니다</footer>
 </div>
 
 <script>
@@ -170,23 +233,37 @@
 
 /* ===== 1. 상수 및 상태 ===== */
 const STORAGE_KEY = 'my-task-manager:tasks';
-const STATUS_LABEL  = { todo: '진행 전', doing: '진행 중', done: '완료' };
-const STATUS_ORDER  = { todo: 0, doing: 1, done: 2 };
+const COLLAPSE_KEY = 'my-task-manager:history-collapsed';
+const STATUS_LABEL   = { todo: '진행 전', doing: '진행 중', done: '완료' };
+const STATUS_ORDER   = { todo: 0, doing: 1, done: 2 };
 const PRIORITY_LABEL = { high: '높음', mid: '보통', low: '낮음' };
 const PRIORITY_COLOR = { high: '#ef4444', mid: '#f59e0b', low: '#22c55e' };
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-let tasks = loadTasks();    // 전체 업무 배열
-let currentFilter = 'all';  // 현재 선택된 필터
+let tasks = loadTasks();     // 전체 업무 배열
+let currentFilter = 'all';   // 현재 선택된 필터 (진행 업무 대상)
+let editId = null;           // 수정 중인 업무 id (null이면 추가 모드)
+let historyCollapsed = localStorage.getItem(COLLAPSE_KEY) === '1'; // 완료 이력 접힘 여부
 
 /* ===== 2. DOM 요소 ===== */
 const $ = (id) => document.getElementById(id);
 const form = $('addForm');
+const formCard = $('formCard');
 const input = $('taskInput');
+const assigneeInput = $('assigneeInput');
 const deadlineInput = $('deadlineInput');
 const priorityInput = $('priorityInput');
+const memoInput = $('memoInput');
+const submitBtn = $('submitBtn');
+const cancelEditBtn = $('cancelEditBtn');
 const listEl = $('taskList');
 const emptyEl = $('emptyMsg');
+const historySection = $('historySection');
+const historyToggle = $('historyToggle');
+const historyArrow = $('historyArrow');
+const historyCount = $('historyCount');
+const historyList = $('historyList');
+const restoreFile = $('restoreFile');
 
 /* ===== 3. 저장 / 불러오기 (localStorage) ===== */
 function loadTasks() {
@@ -194,7 +271,7 @@ function loadTasks() {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
-    return []; // 저장 데이터가 손상된 경우 빈 목록으로 시작
+    return [];
   }
 }
 function saveTasks() {
@@ -202,62 +279,111 @@ function saveTasks() {
 }
 
 /* ===== 4. 유틸리티 ===== */
-// 화면에 텍스트를 안전하게 표시 (악성 코드 삽입 방지)
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
 }
-// 오늘 날짜를 'YYYY-MM-DD' 문자열로 (한국 시간 기준)
+function pad2(n) { return String(n).padStart(2, '0'); }
 function todayStr() {
   const d = new Date();
-  return d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
-// '2026-12-10' → '12/10 (목)' 형태로 변환
+function tsToDateStr(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
 function formatDate(s) {
   const parts = s.split('-').map(Number);
   const date = new Date(parts[0], parts[1] - 1, parts[2]);
   return parts[1] + '/' + parts[2] + ' (' + WEEKDAYS[date.getDay()] + ')';
 }
-// 마감일이 지났는데 아직 완료 못한 경우
 function isOverdue(task) {
   return Boolean(task.deadline) && task.deadline < todayStr() && task.status !== 'done';
 }
 
-/* ===== 5. 기능: 추가 / 삭제 / 상태 변경 ===== */
-function addTask(e) {
-  e.preventDefault(); // 페이지 새로고침 방지
+/* ===== 5. 추가 / 수정 ===== */
+function submitTask(e) {
+  e.preventDefault();
   const title = input.value.trim();
   if (!title) { input.focus(); return; }
 
-  tasks.unshift({
-    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-    title: title,
-    deadline: deadlineInput.value,   // 선택 안 하면 빈 문자열
-    priority: priorityInput.value,
-    status: 'todo',
-    createdAt: Date.now()
-  });
+  if (editId) {
+    // 수정 모드: 기존 업무 갱신
+    const task = tasks.find(function (t) { return t.id === editId; });
+    if (task) {
+      task.title = title;
+      task.assignee = assigneeInput.value.trim();
+      task.deadline = deadlineInput.value;
+      task.priority = priorityInput.value;
+      task.memo = memoInput.value.trim();
+    }
+    cancelEdit();
+  } else {
+    // 추가 모드: 새 업무 생성
+    tasks.unshift({
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      title: title,
+      assignee: assigneeInput.value.trim(),
+      deadline: deadlineInput.value,
+      priority: priorityInput.value,
+      memo: memoInput.value.trim(),
+      status: 'todo',
+      createdAt: Date.now(),
+      completedAt: null
+    });
+    form.reset();
+    input.focus();
+  }
   saveTasks();
-  form.reset();
-  input.focus();
   render();
 }
 
+function startEdit(id) {
+  const task = tasks.find(function (t) { return t.id === id; });
+  if (!task) return;
+  editId = id;
+  input.value = task.title;
+  assigneeInput.value = task.assignee || '';
+  deadlineInput.value = task.deadline || '';
+  priorityInput.value = task.priority || 'mid';
+  memoInput.value = task.memo || '';
+  submitBtn.textContent = '✏️ 수정 저장';
+  cancelEditBtn.hidden = false;
+  formCard.classList.add('editing');
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  input.focus();
+}
+
+function cancelEdit() {
+  editId = null;
+  form.reset();
+  submitBtn.textContent = '＋ 추가';
+  cancelEditBtn.hidden = true;
+  formCard.classList.remove('editing');
+}
+
+/* ===== 6. 삭제 / 상태 변경 ===== */
 function deleteTask(id) {
   tasks = tasks.filter(function (t) { return t.id !== id; });
+  if (editId === id) cancelEdit(); // 수정 중인 항목이 삭제되면 수정 모드 해제
   saveTasks();
   render();
 }
 
-// 상태 버튼 클릭 시: 진행 전 → 진행 중 → 완료 → 진행 전
+// 상태 순환: 진행 전 → 진행 중 → 완료 → 진행 전(되살리기)
 function cycleStatus(id) {
   const task = tasks.find(function (t) { return t.id === id; });
   if (!task) return;
-  task.status = task.status === 'todo' ? 'doing'
-              : task.status === 'doing' ? 'done' : 'todo';
+  if (task.status === 'todo') {
+    task.status = 'doing';
+  } else if (task.status === 'doing') {
+    task.status = 'done';
+    task.completedAt = todayStr(); // 완료일 자동 기록
+  } else {
+    task.status = 'todo';          // 완료 이력에서 되살리기
+    task.completedAt = null;
+  }
   saveTasks();
   render();
 }
@@ -267,21 +393,68 @@ function setFilter(filter) {
   render();
 }
 
-/* ===== 6. 화면 그리기 ===== */
-// 필터 적용 + 정렬(진행 전 → 진행 중 → 완료, 마감일 빠른 순)
+/* ===== 7. 백업 / 복원 ===== */
+function backupData() {
+  const data = JSON.stringify(tasks, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'task-manager-backup-' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function restoreData(file) {
+  const reader = new FileReader();
+  reader.onload = function () {
+    let data;
+    try {
+      data = JSON.parse(reader.result);
+    } catch (e) {
+      alert('올바른 백업 파일이 아닙니다. (JSON 파싱 실패)');
+      return;
+    }
+    if (!Array.isArray(data) || !data.every(function (t) { return t && typeof t.title === 'string'; })) {
+      alert('올바른 백업 파일이 아닙니다. (형식 오류)');
+      return;
+    }
+    const ok = confirm('파일에서 ' + data.length + '건을 복원합니다.\n현재 데이터 ' + tasks.length + '건은 모두 대체됩니다. 계속할까요?');
+    if (!ok) return;
+    tasks = data;
+    saveTasks();
+    cancelEdit();
+    render();
+    alert('복원이 완료되었습니다. (' + tasks.length + '건)');
+  };
+  reader.readAsText(file);
+}
+
+/* ===== 8. 완료 이력 접기/펼치기 ===== */
+function toggleHistory() {
+  historyCollapsed = !historyCollapsed;
+  localStorage.setItem(COLLAPSE_KEY, historyCollapsed ? '1' : '0');
+  renderHistory();
+}
+
+/* ===== 9. 화면 그리기 ===== */
+// 진행 업무(진행 전/진행 중) 필터 + 정렬
 function getFiltered() {
+  const active = tasks.filter(function (t) { return t.status !== 'done'; });
   const filtered = currentFilter === 'all'
-    ? tasks.slice()
-    : tasks.filter(function (t) { return t.status === currentFilter; });
+    ? active
+    : active.filter(function (t) { return t.status === currentFilter; });
 
   filtered.sort(function (a, b) {
     if (STATUS_ORDER[a.status] !== STATUS_ORDER[b.status]) {
       return STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
     }
-    const da = a.deadline || '9999-12-31'; // 마감일 없으면 맨 뒤로
+    const da = a.deadline || '9999-12-31';
     const db = b.deadline || '9999-12-31';
     if (da !== db) return da < db ? -1 : 1;
-    return b.createdAt - a.createdAt; // 최근 추가 순
+    return b.createdAt - a.createdAt;
   });
   return filtered;
 }
@@ -291,14 +464,15 @@ function renderStats() {
   const done = tasks.filter(function (t) { return t.status === 'done'; }).length;
   const doing = tasks.filter(function (t) { return t.status === 'doing'; }).length;
   const todo = tasks.filter(function (t) { return t.status === 'todo'; }).length;
+  const overdue = tasks.filter(isOverdue).length;
 
   $('statTotal').textContent = total;
   $('statDoing').textContent = doing;
+  $('statOverdue').textContent = overdue;
   $('statDone').textContent = done;
-  $('cntAll').textContent = total;
+  $('cntAll').textContent = todo + doing;
   $('cntTodo').textContent = todo;
   $('cntDoing').textContent = doing;
-  $('cntDone').textContent = done;
 
   const pct = total ? Math.round((done / total) * 100) : 0;
   $('progressFill').style.width = pct + '%';
@@ -311,64 +485,114 @@ function renderFilters() {
   });
 }
 
+// 업무 항목 공통 HTML (진행/완료 모두 사용)
+function taskItemHtml(task, options) {
+  const overdue = isOverdue(task);
+  const prioBadge = '<span class="badge"><span class="prio-dot" style="background:' +
+    PRIORITY_COLOR[task.priority] + '"></span>' + PRIORITY_LABEL[task.priority] + '</span>';
+  const deadlineBadge = task.deadline
+    ? '<span class="badge deadline ' + (overdue ? 'overdue' : '') + '">' +
+      (overdue ? '⚠ ' : '📅 ') + escapeHtml(formatDate(task.deadline)) +
+      (overdue ? ' 지연' : '') + '</span>'
+    : '';
+  const assigneeBadge = task.assignee
+    ? '<span class="badge">👤 ' + escapeHtml(task.assignee) + '</span>'
+    : '';
+  const memoHtml = task.memo
+    ? '<div class="task-memo">📝 ' + escapeHtml(task.memo) + '</div>'
+    : '';
+  const doneDateBadge = options.showDoneDate
+    ? '<span class="badge done-date">✅ 완료: ' + escapeHtml(formatDate(task.completedAt || tsToDateStr(task.createdAt))) + '</span>'
+    : '';
+
+  return '' +
+    '<li class="task-item ' + (task.status === 'done' ? 'done' : '') + '" data-id="' + task.id + '">' +
+      '<button class="status-btn ' + task.status + '" data-action="status" title="클릭하면 상태가 바뀝니다">' + STATUS_LABEL[task.status] + '</button>' +
+      '<div class="task-main">' +
+        '<div class="task-title">' + escapeHtml(task.title) + '</div>' +
+        '<div class="task-meta">' + doneDateBadge + prioBadge + deadlineBadge + assigneeBadge + '</div>' +
+        memoHtml +
+      '</div>' +
+      '<button class="edit-btn" data-action="edit" title="수정">✏️</button>' +
+      '<button class="delete-btn" data-action="delete" title="삭제">✕</button>' +
+    '</li>';
+}
+
 function renderList() {
   const filtered = getFiltered();
-
   listEl.innerHTML = filtered.map(function (task) {
-    const overdue = isOverdue(task);
-    const deadlineBadge = task.deadline
-      ? '<span class="badge deadline ' + (overdue ? 'overdue' : '') + '">' +
-        (overdue ? '⚠ ' : '📅 ') + escapeHtml(formatDate(task.deadline)) +
-        (overdue ? ' 지연' : '') + '</span>'
-      : '';
-
-    return '' +
-      '<li class="task-item ' + (task.status === 'done' ? 'done' : '') + '" data-id="' + task.id + '">' +
-        '<button class="status-btn ' + task.status + '" data-action="status" title="클릭하면 상태가 바뀝니다">' + STATUS_LABEL[task.status] + '</button>' +
-        '<div class="task-main">' +
-          '<div class="task-title">' + escapeHtml(task.title) + '</div>' +
-          '<div class="task-meta">' +
-            '<span class="badge"><span class="prio-dot" style="background:' + PRIORITY_COLOR[task.priority] + '"></span>' + PRIORITY_LABEL[task.priority] + '</span>' +
-            deadlineBadge +
-          '</div>' +
-        '</div>' +
-        '<button class="delete-btn" data-action="delete" title="삭제">✕</button>' +
-      '</li>';
+    return taskItemHtml(task, { showDoneDate: false });
   }).join('');
 
-  // 빈 상태 메시지
   const showEmpty = filtered.length === 0;
   emptyEl.hidden = !showEmpty;
   if (showEmpty) {
+    const hasDone = tasks.some(function (t) { return t.status === 'done'; });
     emptyEl.textContent = tasks.length === 0
-      ? '📝 아직 업무가 없어요.\n위에서 첫 번째 업무를 입력해보세요!'
-      : '해당 상태의 업무가 없어요.';
+      ? '📝 아직 업무가 없어요.\n위에서 첫 업무를 입력해보세요!'
+      : hasDone
+        ? '🎉 진행 중인 업무가 모두 완료되었어요!\n완료 이력은 아래에서 확인하세요.'
+        : '해당 상태의 업무가 없어요.';
   }
+}
+
+function renderHistory() {
+  const doneTasks = tasks.filter(function (t) { return t.status === 'done'; });
+  doneTasks.sort(function (a, b) {
+    const ca = a.completedAt || tsToDateStr(a.createdAt);
+    const cb = b.completedAt || tsToDateStr(b.createdAt);
+    if (ca !== cb) return ca < cb ? 1 : -1; // 최근 완료순
+    return b.createdAt - a.createdAt;
+  });
+
+  historySection.hidden = doneTasks.length === 0;
+  historyCount.textContent = doneTasks.length + '건';
+  historyArrow.textContent = historyCollapsed ? '▶' : '▼';
+  historyList.hidden = historyCollapsed;
+
+  historyList.innerHTML = doneTasks.map(function (task) {
+    return taskItemHtml(task, { showDoneDate: true });
+  }).join('');
 }
 
 function render() {
   renderStats();
   renderFilters();
   renderList();
+  renderHistory();
 }
 
-/* ===== 7. 이벤트 연결 ===== */
-form.addEventListener('submit', addTask);
+/* ===== 10. 이벤트 연결 ===== */
+form.addEventListener('submit', submitTask);
+cancelEditBtn.addEventListener('click', cancelEdit);
 
-// 목록 안의 버튼들(상태/삭제)을 한 번에 처리
-listEl.addEventListener('click', function (e) {
-  const btn = e.target.closest('button[data-action]');
-  if (!btn) return;
-  const id = btn.closest('.task-item').dataset.id;
-  if (btn.dataset.action === 'status') cycleStatus(id);
-  else if (btn.dataset.action === 'delete') deleteTask(id);
-});
+// 목록 안의 버튼들(상태/수정/삭제)을 한 번에 처리
+function bindList(el) {
+  el.addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = btn.closest('.task-item').dataset.id;
+    if (btn.dataset.action === 'status') cycleStatus(id);
+    else if (btn.dataset.action === 'edit') startEdit(id);
+    else if (btn.dataset.action === 'delete') deleteTask(id);
+  });
+}
+bindList(listEl);
+bindList(historyList);
 
 document.querySelectorAll('.filter-btn').forEach(function (btn) {
   btn.addEventListener('click', function () { setFilter(btn.dataset.filter); });
 });
 
-/* ===== 8. 시작 ===== */
+historyToggle.addEventListener('click', toggleHistory);
+$('backupBtn').addEventListener('click', backupData);
+$('restoreBtn').addEventListener('click', function () { restoreFile.click(); });
+restoreFile.addEventListener('change', function () {
+  if (restoreFile.files.length > 0) restoreData(restoreFile.files[0]);
+  restoreFile.value = ''; // 같은 파일 재선택 가능하도록 초기화
+});
+
+/* ===== 11. 시작 ===== */
 render();
 </script>
 </body>
