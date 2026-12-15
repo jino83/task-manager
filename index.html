@@ -161,22 +161,26 @@
   .cal-weekday { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 0; }
   .cal-weekday.sun { color: #ef4444; }
   .cal-weekday.sat { color: #3b82f6; }
-  .cal-cell { background: #f8fafc; border-radius: 8px; min-height: 62px; padding: 4px; overflow: hidden; }
+  .cal-cell { background: #f8fafc; border-radius: 8px; min-height: 40px; padding: 4px; overflow: hidden; }
   .cal-cell.empty { background: transparent; }
   .cal-cell.today { background: #eef2ff; border: 1px solid var(--primary); }
   .cal-date { font-size: 12px; font-weight: 700; color: var(--muted); }
   .cal-cell.today .cal-date { color: var(--primary); }
   .cal-date.sun { color: #ef4444; }
   .cal-date.sat { color: #3b82f6; }
-  .cal-chip {
-    font-size: 10px; background: #fff; border-radius: 4px; padding: 1px 4px; margin-top: 2px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--muted);
+  .cal-bar {
+    height: 16px; border-radius: 3px; margin: 1px 0; font-size: 9px; line-height: 16px;
+    color: #fff; padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .cal-more { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .cal-bar.start { border-radius: 3px 0 0 3px; }
+  .cal-bar.end { border-radius: 0 3px 3px 0; }
+  .cal-spacer { height: 16px; margin: 1px 0; }
+  .cal-more { font-size: 9px; color: var(--muted); margin-top: 1px; }
   .calendar-legend { display: flex; gap: 10px; justify-content: center; margin-top: 10px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
   @media (max-width: 480px) {
-    .cal-cell { min-height: 46px; padding: 2px; }
-    .cal-chip { font-size: 9px; }
+    .cal-cell { min-height: 34px; padding: 2px; }
+    .cal-bar { height: 14px; line-height: 14px; font-size: 8px; }
+    .cal-spacer { height: 14px; }
   }
 
   /* ===== 빈 상태 / 푸터 ===== */
@@ -363,6 +367,7 @@ function submitTask(e) {
     if (task) {
       task.title = title;
       task.assignee = assigneeInput.value.trim();
+      task.startDate = startDateInput.value;
       task.deadline = deadlineInput.value;
       task.priority = priorityInput.value;
       task.memo = memoInput.value.trim();
@@ -498,14 +503,12 @@ let calYear, calMonth; // 현재 보고 있는 달
   calMonth = now.getMonth();
 })();
 
-// 업무가 해당 날짜에 걸쳐 있는지 판정 (착수일 ~ 마감일 구간)
-function taskSpansDate(task, dateStr) {
-  const start = task.startDate || '';
-  const end = task.deadline || '';
-  if (start && end) return start <= dateStr && dateStr <= end;
-  if (end) return dateStr === end;       // 마감일만 있으면 마감일에만 표시
-  if (start) return dateStr === start;   // 착수일만 있으면 착수일에만 표시
-  return false;                          // 둘 다 없으면 캘린더에 표시 안 함
+// 캘린더에 표시할 업무의 표시 구간 계산
+// (착수일~마감일 모두 있으면 구간, 하나만 있으면 그 하루만)
+function getBarRange(task) {
+  const s = task.startDate || task.deadline || '';
+  const e = task.deadline || task.startDate || '';
+  return s ? { s: s, e: e } : null;
 }
 
 function renderCalendar() {
@@ -519,27 +522,80 @@ function renderCalendar() {
 
   const startWeekday = new Date(calYear, calMonth, 1).getDay();
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-  const active = tasks.filter(function (t) { return t.status !== 'done'; });
+  const monthStart = calYear + '-' + pad2(calMonth + 1) + '-01';
+  const monthEnd = calYear + '-' + pad2(calMonth + 1) + '-' + pad2(daysInMonth);
+  const MAX_LANES = 3; // 칸마다 표시할 바 줄 수
+
+  // 이번 달에 걸치는 진행 업무 → 화면에 보이는 구간(클리핑) 계산
+  const bars = [];
+  tasks.forEach(function (t) {
+    if (t.status === 'done') return;
+    const range = getBarRange(t);
+    if (!range) return;
+    if (range.e < monthStart || range.s > monthEnd) return; // 이 달과 겹치지 않음
+    bars.push({
+      t: t,
+      cs: range.s > monthStart ? range.s : monthStart, // 보이는 시작일
+      ce: range.e < monthEnd ? range.e : monthEnd      // 보이는 종료일
+    });
+  });
+
+  // 시작일 빠른 순 정렬 → 겹치지 않는 줄(lane)에 배치 (겹치면 아랫줄로)
+  bars.sort(function (a, b) {
+    const as = a.t.startDate || a.t.deadline;
+    const bs = b.t.startDate || b.t.deadline;
+    if (as !== bs) return as < bs ? -1 : 1;
+    return 0;
+  });
+  const laneEnds = [];
+  bars.forEach(function (b) {
+    b.lane = -1;
+    for (let i = 0; i < MAX_LANES; i++) {
+      if (laneEnds[i] === undefined || laneEnds[i] < b.cs) { b.lane = i; break; }
+    }
+    if (b.lane >= 0) laneEnds[b.lane] = b.ce;
+  });
+  let laneCount = 0;
+  bars.forEach(function (b) { if (b.lane >= 0) laneCount = Math.max(laneCount, b.lane + 1); });
 
   for (let i = 0; i < startWeekday; i++) html += '<div class="cal-cell empty"></div>';
 
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = calYear + '-' + pad2(calMonth + 1) + '-' + pad2(d);
     const weekday = new Date(calYear, calMonth, d).getDay();
-    const dayTasks = active.filter(function (t) { return taskSpansDate(t, dateStr); });
 
-    let chips = '';
-    dayTasks.slice(0, 2).forEach(function (t) {
-      const prefix = (t.startDate && dateStr === t.startDate) ? '🚀 '
-                   : (t.deadline && dateStr === t.deadline) ? '⏰ ' : '';
-      chips += '<div class="cal-chip" style="border-left-color:' + PRIORITY_COLOR[t.priority] +
-        '" title="' + escapeHtml(t.title) + '">' + prefix + escapeHtml(t.title) + '</div>';
-    });
-    if (dayTasks.length > 2) chips += '<div class="cal-more">+' + (dayTasks.length - 2) + '건</div>';
+    // 줄마다 바 세그먼트 그리기 (시작=왼쪽 둥근 끝=오른쪽 둥근 → 하나의 바로 이어짐)
+    let lanesHtml = '';
+    for (let lane = 0; lane < laneCount; lane++) {
+      const bar = bars.find(function (b) { return b.lane === lane && b.cs <= dateStr && dateStr <= b.ce; });
+      if (!bar) {
+        lanesHtml += '<div class="cal-spacer"></div>';
+        continue;
+      }
+      const isStart = dateStr === bar.cs;
+      const isEnd = dateStr === bar.ce;
+      const cls = 'cal-bar' + (isStart && isEnd ? '' : isStart ? ' start' : isEnd ? ' end' : '');
+      let label = '';
+      if (isStart) {
+        label = (bar.t.startDate && dateStr === bar.t.startDate ? '🚀 ' : '') +
+                (isEnd && bar.t.deadline && dateStr === bar.t.deadline ? '⏰ ' : '') +
+                escapeHtml(bar.t.title);
+      } else if (isEnd && bar.t.deadline && dateStr === bar.t.deadline) {
+        label = '⏰';
+      }
+      lanesHtml += '<div class="' + cls + '" style="background:' + PRIORITY_COLOR[bar.t.priority] +
+        '" title="' + escapeHtml(bar.t.title) + '">' + label + '</div>';
+    }
+
+    // 표시 줄을 넘어선 업무는 +N건으로 안내
+    const hidden = bars.filter(function (b) {
+      return b.lane === -1 && b.cs <= dateStr && dateStr <= b.ce;
+    }).length;
+    if (hidden > 0) lanesHtml += '<div class="cal-more">+' + hidden + '건</div>';
 
     const cellCls = 'cal-cell' + (dateStr === todayStr() ? ' today' : '');
     const dateCls = 'cal-date' + (weekday === 0 ? ' sun' : weekday === 6 ? ' sat' : '');
-    html += '<div class="' + cellCls + '"><div class="' + dateCls + '">' + d + '</div>' + chips + '</div>';
+    html += '<div class="' + cellCls + '"><div class="' + dateCls + '">' + d + '</div>' + lanesHtml + '</div>';
   }
 
   const trailing = (7 - ((startWeekday + daysInMonth) % 7)) % 7;
