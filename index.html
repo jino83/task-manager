@@ -149,6 +149,36 @@
   .history-list { margin-top: 10px; }
   .history-list[hidden] { display: none; } /* display:flex가 hidden 속성을 덮어쓰는 문제 방지 */
 
+  /* ===== 업무 캘린더 ===== */
+  .calendar-header { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .calendar-header h2 { font-size: 16px; flex: 1; text-align: center; }
+  .cal-nav {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 12px; font-family: inherit;
+  }
+  .cal-nav:hover { border-color: var(--primary); color: var(--primary); }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-weekday { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 0; }
+  .cal-weekday.sun { color: #ef4444; }
+  .cal-weekday.sat { color: #3b82f6; }
+  .cal-cell { background: #f8fafc; border-radius: 8px; min-height: 62px; padding: 4px; overflow: hidden; }
+  .cal-cell.empty { background: transparent; }
+  .cal-cell.today { background: #eef2ff; border: 1px solid var(--primary); }
+  .cal-date { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .cal-cell.today .cal-date { color: var(--primary); }
+  .cal-date.sun { color: #ef4444; }
+  .cal-date.sat { color: #3b82f6; }
+  .cal-chip {
+    font-size: 10px; background: #fff; border-radius: 4px; padding: 1px 4px; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--muted);
+  }
+  .cal-more { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .calendar-legend { display: flex; gap: 10px; justify-content: center; margin-top: 10px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+  @media (max-width: 480px) {
+    .cal-cell { min-height: 46px; padding: 2px; }
+    .cal-chip { font-size: 9px; }
+  }
+
   /* ===== 빈 상태 / 푸터 ===== */
   .empty {
     text-align: center; color: var(--muted); padding: 48px 16px;
@@ -183,6 +213,23 @@
     </div>
   </section>
 
+  <!-- 업무 캘린더 -->
+  <section class="card">
+    <div class="calendar-header">
+      <button type="button" id="calPrev" class="cal-nav" title="이전 달">◀</button>
+      <h2 id="calTitle"></h2>
+      <button type="button" id="calNext" class="cal-nav" title="다음 달">▶</button>
+      <button type="button" id="calToday" class="btn-secondary" title="이번 달로 이동">오늘</button>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+    <div class="calendar-legend">
+      <span><span class="prio-dot" style="background:#ef4444"></span>높음</span>
+      <span><span class="prio-dot" style="background:#f59e0b"></span>보통</span>
+      <span><span class="prio-dot" style="background:#22c55e"></span>낮음</span>
+      <span>· 🚀 착수일 / ⏰ 마감일 · 구간 표시</span>
+    </div>
+  </section>
+
   <!-- 업무 추가/수정 폼 -->
   <section class="card" id="formCard">
     <form id="addForm" class="add-form">
@@ -193,6 +240,7 @@
       </div>
       <div class="form-row">
         <input type="text" id="assigneeInput" placeholder="담당자 (선택)" maxlength="30" />
+        <input type="date" id="startDateInput" title="착수일 (선택)" />
         <input type="date" id="deadlineInput" title="마감일 (선택)" />
         <select id="priorityInput" title="우선순위 (선택)">
           <option value="mid">우선순위: 보통</option>
@@ -252,6 +300,7 @@ const formCard = $('formCard');
 const input = $('taskInput');
 const assigneeInput = $('assigneeInput');
 const deadlineInput = $('deadlineInput');
+const startDateInput = $('startDateInput');
 const priorityInput = $('priorityInput');
 const memoInput = $('memoInput');
 const submitBtn = $('submitBtn');
@@ -282,7 +331,7 @@ function saveTasks() {
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
-  return div.innerHTML;
+  return div.innerHTML.replace(/"/g, '&quot;');
 }
 function pad2(n) { return String(n).padStart(2, '0'); }
 function todayStr() {
@@ -325,6 +374,7 @@ function submitTask(e) {
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
       title: title,
       assignee: assigneeInput.value.trim(),
+      startDate: startDateInput.value,
       deadline: deadlineInput.value,
       priority: priorityInput.value,
       memo: memoInput.value.trim(),
@@ -345,6 +395,7 @@ function startEdit(id) {
   editId = id;
   input.value = task.title;
   assigneeInput.value = task.assignee || '';
+  startDateInput.value = task.startDate || '';
   deadlineInput.value = task.deadline || '';
   priorityInput.value = task.priority || 'mid';
   memoInput.value = task.memo || '';
@@ -439,6 +490,78 @@ function toggleHistory() {
   renderHistory();
 }
 
+/* ===== 8-2. 업무 캘린더 ===== */
+let calYear, calMonth; // 현재 보고 있는 달
+(function initCalendar() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+})();
+
+// 업무가 해당 날짜에 걸쳐 있는지 판정 (착수일 ~ 마감일 구간)
+function taskSpansDate(task, dateStr) {
+  const start = task.startDate || '';
+  const end = task.deadline || '';
+  if (start && end) return start <= dateStr && dateStr <= end;
+  if (end) return dateStr === end;       // 마감일만 있으면 마감일에만 표시
+  if (start) return dateStr === start;   // 착수일만 있으면 착수일에만 표시
+  return false;                          // 둘 다 없으면 캘린더에 표시 안 함
+}
+
+function renderCalendar() {
+  $('calTitle').textContent = calYear + '년 ' + (calMonth + 1) + '월';
+
+  const weekdayNames = ['일', '월', '화', '수', '목', '금', '토'];
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    html += '<div class="cal-weekday ' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + weekdayNames[i] + '</div>';
+  }
+
+  const startWeekday = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const active = tasks.filter(function (t) { return t.status !== 'done'; });
+
+  for (let i = 0; i < startWeekday; i++) html += '<div class="cal-cell empty"></div>';
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = calYear + '-' + pad2(calMonth + 1) + '-' + pad2(d);
+    const weekday = new Date(calYear, calMonth, d).getDay();
+    const dayTasks = active.filter(function (t) { return taskSpansDate(t, dateStr); });
+
+    let chips = '';
+    dayTasks.slice(0, 2).forEach(function (t) {
+      const prefix = (t.startDate && dateStr === t.startDate) ? '🚀 '
+                   : (t.deadline && dateStr === t.deadline) ? '⏰ ' : '';
+      chips += '<div class="cal-chip" style="border-left-color:' + PRIORITY_COLOR[t.priority] +
+        '" title="' + escapeHtml(t.title) + '">' + prefix + escapeHtml(t.title) + '</div>';
+    });
+    if (dayTasks.length > 2) chips += '<div class="cal-more">+' + (dayTasks.length - 2) + '건</div>';
+
+    const cellCls = 'cal-cell' + (dateStr === todayStr() ? ' today' : '');
+    const dateCls = 'cal-date' + (weekday === 0 ? ' sun' : weekday === 6 ? ' sat' : '');
+    html += '<div class="' + cellCls + '"><div class="' + dateCls + '">' + d + '</div>' + chips + '</div>';
+  }
+
+  const trailing = (7 - ((startWeekday + daysInMonth) % 7)) % 7;
+  for (let i = 0; i < trailing; i++) html += '<div class="cal-cell empty"></div>';
+
+  $('calendarGrid').innerHTML = html;
+}
+
+function moveCalendar(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function goToday() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  renderCalendar();
+}
+
 /* ===== 9. 화면 그리기 ===== */
 // 진행 업무(진행 전/진행 중) 필터 + 정렬
 function getFiltered() {
@@ -498,6 +621,9 @@ function taskItemHtml(task, options) {
   const assigneeBadge = task.assignee
     ? '<span class="badge">👤 ' + escapeHtml(task.assignee) + '</span>'
     : '';
+  const startBadge = task.startDate
+    ? '<span class="badge">🚀 ' + escapeHtml(formatDate(task.startDate)) + '</span>'
+    : '';
   const memoHtml = task.memo
     ? '<div class="task-memo">📝 ' + escapeHtml(task.memo) + '</div>'
     : '';
@@ -510,7 +636,7 @@ function taskItemHtml(task, options) {
       '<button class="status-btn ' + task.status + '" data-action="status" title="클릭하면 상태가 바뀝니다">' + STATUS_LABEL[task.status] + '</button>' +
       '<div class="task-main">' +
         '<div class="task-title">' + escapeHtml(task.title) + '</div>' +
-        '<div class="task-meta">' + doneDateBadge + prioBadge + deadlineBadge + assigneeBadge + '</div>' +
+        '<div class="task-meta">' + doneDateBadge + prioBadge + startBadge + deadlineBadge + assigneeBadge + '</div>' +
         memoHtml +
       '</div>' +
       '<button class="edit-btn" data-action="edit" title="수정">✏️</button>' +
@@ -560,6 +686,7 @@ function render() {
   renderFilters();
   renderList();
   renderHistory();
+  renderCalendar();
 }
 
 /* ===== 10. 이벤트 연결 ===== */
@@ -585,6 +712,9 @@ document.querySelectorAll('.filter-btn').forEach(function (btn) {
 });
 
 historyToggle.addEventListener('click', toggleHistory);
+$('calPrev').addEventListener('click', function () { moveCalendar(-1); });
+$('calNext').addEventListener('click', function () { moveCalendar(1); });
+$('calToday').addEventListener('click', goToday);
 $('backupBtn').addEventListener('click', backupData);
 $('restoreBtn').addEventListener('click', function () { restoreFile.click(); });
 restoreFile.addEventListener('change', function () {
